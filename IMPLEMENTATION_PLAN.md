@@ -141,10 +141,10 @@ against:**
 | ID | Severity | Count |
 |---|---|---|
 | PD-6 | must-fix | 125 |
-| PD-5 | must-fix | 228 |
+| PD-5 | must-fix | 226 |
 | PD-5b | must-fix | 12 |
 | SPEC-10a-cross | must-fix | 0 |
-| SPEC-10a-intra | must-fix | 21 |
+| SPEC-10a-intra | must-fix | 0 |
 | SPEC-10a-prose | must-fix | 3 |
 | SPEC-10b | must-fix | 64 |
 | NEW-A | must-fix | 0 |
@@ -163,8 +163,8 @@ against:**
 | PD-8 | advisory | 30 |
 | MNT-6 | advisory | 1 |
 
-must-fix total 475 (rollup/advisory not summed); resident set 2,975 stable /
-3,199 all-in.
+must-fix total 452 (rollup/advisory not summed — 475 − 21 intra − 2 PD-5
+double-counts); resident set 2,975 stable / 3,199 all-in.
 
 ---
 
@@ -193,13 +193,13 @@ Split into ≥3 commits by skill so a 125-file diff stays cherry-pickable.
 
 ---
 
-## 3. PD-5 — reference-to-reference links — 228 → 0
+## 3. PD-5 — reference-to-reference links — 226 → 0
 
 - **Finding:** PD-5
-- **Paths:** 228 links, 69 source files, **15 skills**.
+- **Paths:** 226 links, 68 source files, **15 skills**.
   `skills/databricks-pipelines` **91** (own commit),
   `skills/databricks-unity-catalog` 29, `skills/databricks-aibi-dashboards` 19,
-  `skills/databricks-apps` 19,
+  `skills/databricks-apps` 17,
   `skills/databricks-spark-structured-streaming` 15,
   `skills/databricks-metric-views` 13, `skills/databricks-lakebase` 9,
   `skills/databricks-ml-training` 8, `skills/databricks-execution-compute` 6,
@@ -208,7 +208,7 @@ Split into ≥3 commits by skill so a 125-file diff stays cherry-pickable.
   `skills/databricks-serverless-migration` 2,
   `skills/databricks-zerobus-ingest` 2,
   `experimental/spark-python-data-source` 2
-- **Count:** 228 → **0**
+- **Count:** 226 → **0** (was 228; item 7 took 2 of them, see below)
 - **Backpressure:** `python3 scripts/audit_check.py --only PD-5` → 0
 
 Strip inter-reference links to plain names; ensure every reference is linked
@@ -221,7 +221,12 @@ invisible to a partial read (`head -100`).
 `pipelines/references/real-time-mode.md`,
 `spark-structured-streaming/references/{lakebase-sink-python,real-time-mode}.md`).
 The old plan's claim that unity-catalog is a conflict site is wrong — it shares
-zero files with the traversal classes.
+zero files with the traversal classes. The 2 appkit `../platform-guide.md`
+links were double-counted here and in item 7, and are **already gone** — the
+intra branch fixed them, dropping this class to 226 — so PD-5's remaining work
+in `databricks-apps` no longer includes them (17 links, and
+`references/appkit/model-serving.md` has dropped out of the source-file set
+entirely).
 
 ### 3a. PD-5b — flatten `references/appkit/` — 12 files → 0 nested
 
@@ -237,6 +242,11 @@ Inventory (lines): `lakebase.md` 439, `files.md` 324, `proto-first.md` 307,
 `genie.md` 304, `sql-queries.md` 268, `model-serving.md` 223,
 `proto-contracts.md` 202, `frontend.md` 175, `custom-endpoints.md` 162,
 `overview.md` 150, `jobs.md` 142, `appkit-sdk.md` 107.
+
+**The intra sweep decoupled this further.** No `../platform-guide.md` link
+remains anywhere in `references/appkit/` — item 7 replaced both with prose — so
+PD-5b need neither preserve nor rewrite those two links when the files move up
+a level.
 
 ---
 
@@ -326,22 +336,41 @@ Do not delete the information.
 
 ---
 
-## 7. SPEC-10a-intra — `../` inside a skill — 21 → 0
+## 7. SPEC-10a-intra — `../` inside a skill — DONE
 
-- **Finding:** SPEC-10a-intra
-- **Paths:** 21 links, 19 files, **9 skills**. `skills/databricks-pipelines` 5,
-  `skills/databricks-ml-training` 4, `skills/databricks-agent-bricks` 3,
-  `skills/databricks-ai-functions` 3, `skills/databricks-apps` 2, and 1 each in
-  `aibi-dashboards`, `lakeflow-connect`, `metric-views`,
-  `serverless-migration`
-- **Count:** 21 → **0**. Zero are dangling.
-- **Backpressure:** `python3 scripts/audit_check.py --only SPEC-10a-intra` → 0
-
-19 of the 21 are `../SKILL.md` (often with an anchor) from a `references/`
-file; 2 are `references/appkit/{jobs,model-serving}.md → ../platform-guide.md`,
-which **item 3a's flatten resolves** — sequence after PD-5b or expect a
-conflict. Safer fix than item 4: rewrite relative to the skill root; the target
-never leaves the install subset.
+- **Finding:** SPEC-10a-intra — **DONE**, 21 → 0.
+- **Landed** on branch `ralph/spec-10a-intra` (branched off
+  `ralph/spec-10a-cross`, which owns item 4 — one finding class per branch).
+- **Scope:** 21 links across 19 files in 9 skills; diff was 19 source files,
+  21 changed lines, zero net line change (21 added / 21 deleted), plus 76
+  regenerated bundle mirrors (19 × 4 provider targets). `manifest.json` did
+  NOT change (no file paths moved).
+- **Adopted convention:** an intra-skill pointer becomes prose naming
+  `SKILL.md` in backticks, with the anchor's section preserved as
+  `§ "Exact Heading Text"` where the anchor carried routing information. The
+  link is DROPPED, not rewritten.
+- **The old plan's "rewrite relative to the skill root" is wrong, and is now
+  disproven.** There is NO `../`-free markdown path from `references/x.md` to
+  its own skill's `SKILL.md` — markdown resolves relative to the *containing
+  file*, so writing `](SKILL.md)` resolves to `references/SKILL.md`, which
+  does not exist. That rewrite would have converted all 19 into NEW-A dangling
+  links. Prose is the only correct form.
+- **Prose loses nothing.** `references/` loads only after SKILL.md has fired,
+  so SKILL.md is already resident. A pointer back to it points at loaded
+  content, not at a file to fetch.
+- **Safety, verified against the checker:** `check_spec_10b` skips the
+  basename `SKILL.md` outright (`scripts/audit_check.py:362`) **and** scans
+  only each skill's own SKILL.md, never reference files — so a backticked
+  `SKILL.md` inside a reference file cannot create a SPEC-10b violation.
+- **Shapes used:** 19 × `../SKILL.md` (with or without an anchor) →
+  backticked prose; 2 ×
+  `references/appkit/{jobs,model-serving}.md -> ../platform-guide.md` → "the
+  Platform Guide", a label chosen to be greppable in
+  `skills/databricks-apps/SKILL.md:35`.
+- **Side effect on PD-5 (item 3):** those 2 appkit links were counted in both
+  classes, so fixing them here dropped PD-5 from 228 to **226** (69 → 68
+  source files, `databricks-apps` 19 → 17) with no item-3 work done.
+- **Backpressure:** `python3 scripts/audit_check.py --only SPEC-10a-intra` → 0.
 
 ---
 
@@ -551,16 +580,20 @@ delete; say which and why in the commit message.
 - **Count:** **3 → 0** (not the 19 the previous plan claimed)
 - **Backpressure:** `python3 scripts/audit_check.py --only SPEC-10a-prose` → 0
 
-Of 13 non-link, non-fence traversals after the D9 ellipsis correction, only
-these 3 are defects. **8 are legitimate documentation *about* `../`** and must
-not be touched — `databricks-dabs/references/bundle-structure.md:62 (×2),65,247`
-and `deploy-and-run.md:95` (the DAB path-resolution rule),
+Of **11** non-link, non-fence traversals remaining after the D9 ellipsis
+correction, only these 3 are defects. The other **8 are legitimate
+documentation *about* `../`** and must not be touched —
+`databricks-dabs/references/bundle-structure.md:62 (×2),65,247` and
+`deploy-and-run.md:95` (the DAB path-resolution rule),
 `databricks-dbsql/references/ai-functions.md:775` ("Cannot contain directory
 traversal (`../`)"), `databricks-apps/references/appkit/files.md:323` (an error
 message), `databricks-serverless-migration/SKILL.md:229` (a `%run ../path`
-warning). The remaining **2** are link *text* in
-`databricks-pipelines/references/real-time-mode.md:5,153` and disappear when
-item 4 rewrites those links.
+warning). Re-verified against the checker at HEAD: 3 + 8 = 11.
+
+The plan previously counted **13**, the extra 2 being link *text* in
+`databricks-pipelines/references/real-time-mode.md:5,153`. Item 4 has landed
+and those links are gone — that file now contains no `../` at all — so the
+count is 11 and this class is confined to a single file.
 
 ---
 
@@ -639,11 +672,11 @@ intra ∩ PD-6 = 13; cross ∩ intra = 3.
 |---|---|---|---|
 | 1 | `feature/claude-skill-agent-loop` | 1 · MNT-1a | DONE |
 | 2 | `ralph/spec-10a-cross` | 4 · SPEC-10a-cross + NEW-A | DONE |
-| 3 | `ralph/spec-10a-intra` | 7 · SPEC-10a-intra | 21 → 0 |
+| 3 | `ralph/spec-10a-intra` | 7 · SPEC-10a-intra | DONE |
 | 4 | `ralph/spec-10a-prose` | 15 · SPEC-10a-prose | 3 → 0 |
 | 5 | `ralph/spec-10b-basenames` | 5 · SPEC-10b | 64 → 0 |
 | 6 | `ralph/new-c-root-refs` | 9 · NEW-C (+ `generate`) | 12 links / 4 files → 0 |
-| 7 | `ralph/pd-5-flatten` | 3 + 3a · PD-5, PD-5b | 228 → 0; 12 → 0 |
+| 7 | `ralph/pd-5-flatten` | 3 + 3a · PD-5, PD-5b | 226 → 0; 12 → 0 |
 | 8 | `ralph/pd-4c-orphans` | 14 · PD-4c | 3 → 0 |
 | 9 | `ralph/pd-6-toc` | 2 · PD-6 (≥3 commits) | 125 → 0 |
 | 10 | `ralph/pd-1-ceilings` | 11 · PD-1/2/3 (1 commit each) | 4 → 0 |
@@ -679,7 +712,7 @@ parallel. Steps 13–15 are unblocked only by a maintainer decision.
 | SPEC-10a ellipsis | — | naive `\.\./` = 240 vs **226** real | **14 false positives** from `.../` truncation markers; new |
 | SPEC-10b | 11 | **64 mentions across 2 skills** — 59 backticked + 2 bold-prose in `mlflow-evaluation`, **3 in `databricks-app-design`** | 11 is the file count, not occurrences; second skill unlisted; `](` regex finds 0 |
 | SPEC-10b labels (D12) | — | 64 excludes link labels; counting labels inflates to **167** | a basename in a link *label* is display text, not a defect; basenames resolving at the skill root are NEW-C, not SPEC-10b; new |
-| PD-5 | 17 skills, pipelines 103 | **228** links / **15** skills / 69 files, pipelines **91** | both totals and per-skill differ |
+| PD-5 | 17 skills, pipelines 103 | **228** links / **15** skills / 69 files, pipelines **91** — now **226** / 68 files after the intra sweep took 2 double-counted appkit links | both totals and per-skill differ |
 | PD-6 | ~120 / 25 skills | **125** of 137 / **26** skills | heuristic-stable (123–125); 12 files already have TOCs |
 | PD-6 root files (D10) | — | 125 = 121 under `references/` + 4 root-level | excluding root-level files is NEW-C's exact blind spot; new |
 | PD-1/2/3 | 839/15,683 etc. | **exact match** under D6 | no drift once `round(chars/4)` is used |
@@ -713,7 +746,12 @@ Nothing goes into a diff its branch does not own.
   defect; do not "fix" it.
 - `skills/databricks-spark-structured-streaming/references/lakebase-sink-python.md:13`
   retains an intra-`references/` link `[real-time-mode.md](real-time-mode.md)`.
-  That is PD-5, already inside the 228, and belongs to branch 7.
+  That is PD-5, already inside the 226, and belongs to branch 7.
+- `skills/databricks-metric-views/references/metric-view-advisor.md` lines 18,
+  28, 808 still carry backticked `` `../SKILL.md` `` in prose. Those 3 are
+  SPEC-10a-prose (branch 4 / item 15), not SPEC-10a-intra, and the intra branch
+  left them untouched on purpose even though it edited line 74 of the same
+  file — one finding class per branch, no drive-by fixes.
 
 ---
 

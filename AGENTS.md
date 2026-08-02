@@ -42,6 +42,9 @@ gate.
   backpressure gate; exits 0 when the selected findings are at zero. Add
   `--details` to list every violation plus a per-skill breakdown. An unknown
   ID exits 2 and prints the known IDs.
+- Run the bare rollup alongside `--only <ID>`: a site can belong to
+  two findings, so fixing one moves another's count — e.g. an intra-
+  skill `../` link double-counts as SPEC-10a-intra and PD-5.
 - Advisory, blocked, and rollup findings do not affect the exit status unless
   named explicitly in `--only`.
 - Run it from the repo root — it resolves the corpus relative to its own
