@@ -143,11 +143,11 @@ against:**
 | PD-6 | must-fix | 125 |
 | PD-5 | must-fix | 228 |
 | PD-5b | must-fix | 12 |
-| SPEC-10a-cross | must-fix | 90 |
+| SPEC-10a-cross | must-fix | 0 |
 | SPEC-10a-intra | must-fix | 21 |
 | SPEC-10a-prose | must-fix | 3 |
 | SPEC-10b | must-fix | 64 |
-| NEW-A | must-fix | 6 |
+| NEW-A | must-fix | 0 |
 | NEW-C | must-fix | 4 |
 | PD-4a | must-fix | 3 |
 | PD-4c | must-fix | 3 |
@@ -163,7 +163,7 @@ against:**
 | PD-8 | advisory | 30 |
 | MNT-6 | advisory | 1 |
 
-must-fix total 571 (rollup/advisory not summed); resident set 2,975 stable /
+must-fix total 475 (rollup/advisory not summed); resident set 2,975 stable /
 3,199 all-in.
 
 ---
@@ -240,49 +240,36 @@ Inventory (lines): `lakebase.md` 439, `files.md` 324, `proto-first.md` 307,
 
 ---
 
-## 4. SPEC-10a-cross — cross-skill `../` traversal — 90 → 0
+## 4. SPEC-10a-cross — cross-skill `../` traversal — DONE
 
-- **Finding:** SPEC-10a-cross (includes **NEW-A**)
-- **Paths:** 90 links, 26 files, **20 skills**.
-  `skills/databricks-ml-training` 14, `skills/databricks-unity-catalog` 11,
-  `skills/databricks-apps-python` 8, `skills/databricks-pipelines` 7,
-  `skills/databricks-spark-structured-streaming` 7,
-  `skills/databricks-aibi-dashboards` 6, `skills/databricks-genie-agents` 4,
-  `skills/databricks-mlflow-evaluation` 4, then 12 skills with 1–3
-- **Count:** 90 → **0**
-- **Backpressure:** `python3 scripts/audit_check.py --only SPEC-10a-cross` → 0
-
-Replace each cross-skill file path with the bare skill name in prose. There is
-no valid cross-skill link form — do not invent one. Skills install as subsets;
-the path dangles by construction.
-
-**Raw floor is a smoke check only, never the gate:**
-`grep -rn '](\.\./databricks-' skills/ experimental/ --include='*.md' | wc -l`
-→ 68 lines (71 occurrences). It misses the **19** deeper forms whose target
-does not start `../databricks-`: 15 × `../../`, 2 × `../../skills/`, 2 ×
-`../../../`. Those live in `agent-bricks`, `aibi-dashboards` ×2,
-`apps/references/appkit/lakebase.md` ×2, `execution-compute`, `lakebase` ×3,
-`ml-training` ×2, `pipelines/references/real-time-mode.md` ×7,
-`spark-structured-streaming` ×1. (Quote the glob — unquoted `--include=*.md`
-aborts under zsh. Same for every raw command in this plan.)
-
-### 4a. `[SEV]` NEW-A — 6 traversals that are also **dangling** — fix here
-
-- **Finding:** NEW-A (not in `specs/02`)
-- **Path:** `skills/databricks-spark-structured-streaming/references/lakebase-sink-python.md`
-  lines **13 (×2), 20, 117, 277, 312**
-- **Count:** 6 → **0**
-- **Backpressure:** `grep -c '\.\./databricks-lakebase'
-  skills/databricks-spark-structured-streaming/references/lakebase-sink-python.md`
-  → 0 (currently 6 occurrences)
-
-Targets `../databricks-lakebase/references/{connectivity,computes-and-scaling,lakehouse-sync}.md`.
-All three files exist under `skills/databricks-lakebase/references/`, but from
-inside `references/` a single `../` resolves to the streaming skill's own root —
-it would need `../../`. **These are broken today, even in a full checkout.**
-A full-corpus link resolution found exactly **7 dangling relative `.md` links**
-in the entire repo: these 6 plus NEW-B. The prose fix (name
-`databricks-lakebase`, drop the path) closes both defects at once.
+- **Finding:** SPEC-10a-cross (includes NEW-A) — **DONE**, 90 → 0 and 6 → 0.
+- **Landed** on branch `ralph/spec-10a-cross` (branched off
+  `feature/claude-skill-agent-loop`, which owns MNT-1a — one finding class per
+  branch).
+- **Scope:** 90 links across 26 files in 20 skills; diff was 26 files, 87
+  changed lines, zero net line change, plus 104 regenerated bundle mirrors
+  (26 × 4 provider targets). `manifest.json` did NOT change (no file paths
+  moved).
+- **Adopted convention — a rule for future branches:** a cross-skill pointer
+  becomes prose naming the sibling skill in backticks plus the word "skill"
+  (the house form already in-tree, e.g. "see the `databricks-lakebase`
+  skill"). The sibling's file path is DROPPED ENTIRELY, not rewritten — a
+  cross-skill path in prose is still a cross-skill path, just one no
+  validator can see, so it rots silently. Where the link pointed at a
+  reference file in the sibling, a descriptive label replaces the path ("its
+  Lakebase Guide", "the `databricks-spark-structured-streaming` skill's RTM
+  reference"), with labels chosen to be greppable in the sibling's own
+  SKILL.md.
+- **Consequence worth recording:** this DECOUPLES the appkit flatten. Because
+  no prose now carries a `references/appkit/...` path, PD-5b (item 3a) no
+  longer has to touch
+  `skills/databricks-lakebase/references/{off-platform,pgvector,connectivity}.md`
+  or `skills/databricks-model-serving/SKILL.md`.
+- **Mechanical shape** used for the ~70 routine sites:
+  `**[databricks-x](../databricks-x/SKILL.md)**` -> ``**`databricks-x`**``,
+  emphasis preserved.
+- **Backpressure:** `python3 scripts/audit_check.py --only SPEC-10a-cross,NEW-A`
+  → 0.
 
 ---
 
@@ -651,7 +638,7 @@ intra ∩ PD-6 = 13; cross ∩ intra = 3.
 | Step | Branch | Item | Count → target |
 |---|---|---|---|
 | 1 | `feature/claude-skill-agent-loop` | 1 · MNT-1a | DONE |
-| 2 | `ralph/spec-10a-cross` | 4 · SPEC-10a-cross + NEW-A | 90 → 0 |
+| 2 | `ralph/spec-10a-cross` | 4 · SPEC-10a-cross + NEW-A | DONE |
 | 3 | `ralph/spec-10a-intra` | 7 · SPEC-10a-intra | 21 → 0 |
 | 4 | `ralph/spec-10a-prose` | 15 · SPEC-10a-prose | 3 → 0 |
 | 5 | `ralph/spec-10b-basenames` | 5 · SPEC-10b | 64 → 0 |
@@ -714,11 +701,19 @@ parallel. Steps 13–15 are unblocked only by a maintainer decision.
 
 Nothing goes into a diff its branch does not own.
 
-- NEW-A → branch 2 (item 4a). NEW-C → branch 6 (item 9).
+- NEW-C → branch 6 (item 9).
 - `databricks-app-design`'s 3 bare basenames → branch 5 (item 5), not a new branch.
 - `experimental/databricks-ai-runtime/SKILL.md:33` → branch 6 with the other 11.
 - `databricks-jobs` / `databricks-python-sdk` frontmatter-vs-body version
   contradictions → branch 15; they are fixable without the blocked global value.
+- `experimental/README.md` carries 10 `../` link occurrences (lines 10, 15, 40,
+  50, 51, 65–67, 70, 71) but sits OUTSIDE every skill directory, so
+  `iter_all_skill_dirs` never scans it and no finding counts it. Confirmed out
+  of corpus scope — `specs/01`'s link rules govern skill directories. Not a
+  defect; do not "fix" it.
+- `skills/databricks-spark-structured-streaming/references/lakebase-sink-python.md:13`
+  retains an intra-`references/` link `[real-time-mode.md](real-time-mode.md)`.
+  That is PD-5, already inside the 228, and belongs to branch 7.
 
 ---
 
@@ -797,3 +792,9 @@ Upstream cannot merge PRs directly; these need a decision, not a diff.
 - **SPEC-11** — `agents/openai.yaml` and `assets/` sit outside the spec's
   directory set, but `CONTRIBUTING.md` requires both for every skill as Codex
   marketplace metadata. Deliberate.
+- An independent second measurement of the `../` corpus (blind to
+  `scripts/audit_check.py`) returned 87 in-fence and 8 ellipsis false
+  positives vs the checker's 81 and 14. Not a disagreement: the checker
+  strips ellipsis matches BEFORE classifying, so the 6 occurrences that are
+  both in-fence and ellipsis-abutting land in the ellipsis bucket. Totals
+  reconcile. No spec change needed.
